@@ -49,6 +49,21 @@
   .bar { display:flex; align-items:center; gap:8px; margin:6px 0; font-size:14px; }
   .bar .t { width:70px; } .bar .b { flex:1; height:8px; background:rgba(128,128,128,.2); border-radius:4px; overflow:hidden; }
   .bar .b i { display:block; height:100%; background:var(--red); } .bar .v { width:80px; text-align:right; }
+  .tabs { display:grid; grid-template-columns:1fr 1fr; gap:0; margin-bottom:14px; border:1px solid var(--green); border-radius:10px; overflow:hidden; }
+  .tabs button { background:none; border:none; padding:10px; font-size:15px; color:var(--green); }
+  .tabs button.on { background:var(--green); color:#fff; font-weight:600; }
+  .cal { display:grid; grid-template-columns:repeat(7,1fr); gap:3px; }
+  .cal .wd { text-align:center; font-size:12px; color:var(--sub); padding:2px 0; }
+  .cal .wd:first-child, .cal .sun { color:var(--red); }
+  .cal .wd:nth-child(7), .cal .sat { color:#2b6cb0; }
+  .day { min-height:58px; border:1px solid rgba(128,128,128,.25); border-radius:8px; background:none; color:var(--text);
+         padding:3px 2px; font-size:11px; display:flex; flex-direction:column; align-items:center; gap:1px; }
+  .day .n { font-size:13px; font-weight:600; }
+  .day .i { color:var(--green); } .day .e { color:var(--red); }
+  .day.blank { border:none; visibility:hidden; }
+  .day.today .n { background:var(--green); color:#fff; border-radius:50%; width:20px; height:20px; line-height:20px; text-align:center; }
+  .day.sel { outline:2px solid var(--green); }
+  .daylabel { color:var(--green); font-size:14px; font-weight:600; margin-bottom:6px; }
 </style>
 </head>
 <body>
@@ -65,6 +80,16 @@
     <div><small>支出</small><b class="exp" id="sumExp">0</b></div>
     <div><small>残り</small><b id="sumBal">0</b></div>
   </div>
+</div>
+
+<div class="tabs">
+  <button id="tabList" class="on">一覧</button>
+  <button id="tabCal">カレンダー</button>
+</div>
+
+<div class="card" id="calCard" hidden>
+  <div class="cal" id="cal"></div>
+  <div style="color:var(--sub);font-size:12px;margin-top:8px">日付をタップすると、その日の記録だけを表示し、入力欄の日付も合わせます。もう一度タップで解除。</div>
 </div>
 
 <div class="card">
@@ -89,6 +114,7 @@
 </div>
 
 <div class="card">
+  <div id="dayLabel" class="daylabel" hidden></div>
   <ul id="list"></ul>
   <div class="empty" id="empty">この月の記録はまだありません</div>
 </div>
@@ -106,6 +132,7 @@ const KEY = "kakeibo.v1";
 let items = [];
 try { items = JSON.parse(localStorage.getItem(KEY) || "[]"); } catch (e) { items = []; }
 let view = new Date(); view.setDate(1);
+let selDay = null;
 
 const $ = id => document.getElementById(id);
 const yen = n => "¥" + Math.round(n).toLocaleString("ja-JP");
@@ -120,9 +147,12 @@ function fillCats() {
 function render() {
   const ym = view.getFullYear() + "-" + String(view.getMonth()+1).padStart(2,"0");
   $("monthLabel").textContent = `${view.getFullYear()}年${view.getMonth()+1}月`;
-  const list = items.filter(i => i.date.startsWith(ym)).sort((a,b) => b.date.localeCompare(a.date) || b.id - a.id);
+  if (selDay && !selDay.startsWith(ym)) selDay = null;
+  const monthItems = items.filter(i => i.date.startsWith(ym));
+  const list = monthItems.filter(i => !selDay || i.date === selDay)
+    .sort((a,b) => b.date.localeCompare(a.date) || b.id - a.id);
   let inc = 0, exp = 0; const byCat = {};
-  list.forEach(i => {
+  monthItems.forEach(i => {
     if (i.type === "income") inc += i.amount;
     else { exp += i.amount; byCat[i.category] = (byCat[i.category] || 0) + i.amount; }
   });
@@ -136,6 +166,9 @@ function render() {
   $("cats").innerHTML = cats.map(([c,v]) =>
     `<div class="bar"><span class="t">${c}</span><span class="b"><i style="width:${v/exp*100}%"></i></span><span class="v">${yen(v)}</span></div>`).join("");
 
+  $("dayLabel").hidden = !selDay;
+  if (selDay) $("dayLabel").textContent = `${Number(selDay.slice(5,7))}月${Number(selDay.slice(8))}日の記録`;
+  renderCal(monthItems);
   $("empty").hidden = list.length > 0;
   $("list").innerHTML = list.map(i => `
     <li>
@@ -175,6 +208,45 @@ $("csv").onclick = () => {
   a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
   a.download = "kakeibo.csv"; a.click();
 };
+
+function renderCal(monthItems) {
+  const y = view.getFullYear(), m = view.getMonth();
+  const first = new Date(y, m, 1).getDay(), days = new Date(y, m + 1, 0).getDate();
+  const sums = {};
+  monthItems.forEach(i => {
+    const d = Number(i.date.slice(8));
+    const s = sums[d] || (sums[d] = { inc: 0, exp: 0 });
+    if (i.type === "income") s.inc += i.amount; else s.exp += i.amount;
+  });
+  const t = today();
+  let h = ["日","月","火","水","木","金","土"].map(w => `<div class="wd">${w}</div>`).join("");
+  for (let k = 0; k < first; k++) h += `<div class="day blank"></div>`;
+  for (let d = 1; d <= days; d++) {
+    const ds = `${y}-${String(m+1).padStart(2,"0")}-${String(d).padStart(2,"0")}`;
+    const wd = (first + d - 1) % 7, s = sums[d];
+    h += `<button class="day${ds === t ? " today" : ""}${ds === selDay ? " sel" : ""}" data-d="${ds}">
+      <span class="n ${wd === 0 ? "sun" : wd === 6 ? "sat" : ""}">${d}</span>
+      ${s && s.inc ? `<span class="i">+${s.inc.toLocaleString("ja-JP")}</span>` : ""}
+      ${s && s.exp ? `<span class="e">−${s.exp.toLocaleString("ja-JP")}</span>` : ""}
+    </button>`;
+  }
+  $("cal").innerHTML = h;
+}
+$("cal").addEventListener("click", e => {
+  const b = e.target.closest(".day[data-d]"); if (!b) return;
+  selDay = (selDay === b.dataset.d) ? null : b.dataset.d;
+  if (selDay) $("date").value = selDay;
+  render();
+});
+$("dayLabel").addEventListener("click", () => { selDay = null; render(); });
+function setTab(cal) {
+  $("calCard").hidden = !cal;
+  $("tabCal").classList.toggle("on", cal);
+  $("tabList").classList.toggle("on", !cal);
+  if (!cal) { selDay = null; render(); }
+}
+$("tabList").onclick = () => setTab(false);
+$("tabCal").onclick = () => setTab(true);
 
 $("date").value = today();
 fillCats(); render();

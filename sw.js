@@ -1,5 +1,5 @@
 // 更新したら VERSION を上げると、古いキャッシュが入れ替わります
-const VERSION = "kakeibo-v1";
+const VERSION = "kakeibo-v2";
 const FILES = [
   "./",
   "./index.html",
