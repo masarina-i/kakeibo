@@ -64,6 +64,12 @@
   .day.today .n { background:var(--green); color:#fff; border-radius:50%; width:20px; height:20px; line-height:20px; text-align:center; }
   .day.sel { outline:2px solid var(--green); }
   .daylabel { color:var(--green); font-size:14px; font-weight:600; margin-bottom:6px; }
+  .note { color:var(--sub); font-size:13px; margin-top:8px; line-height:1.5; }
+  [hidden] { display:none !important; }
+  #loginBox, #authInfo { display:grid; gap:8px; margin-top:10px; }
+  .btns { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .btns button { border:1px solid var(--green); background:none; color:var(--green); border-radius:10px; padding:10px; font-size:15px; }
+  .btns button.fill { background:var(--green); color:#fff; }
 </style>
 </head>
 <body>
@@ -119,6 +125,27 @@
   <div class="empty" id="empty">この月の記録はまだありません</div>
 </div>
 
+<div class="card">
+  <strong>クラウド同期</strong>
+  <div class="note" id="syncSetup" hidden>ログインと同期は、Azure上で公開したアプリで使えます。この画面（手元のファイル）では、端末内だけに保存されます。</div>
+  <div id="syncUI" hidden>
+    <div id="loginBox">
+      <div class="note">GitHubアカウントでログインすると、複数の端末で同じデータを使えます。</div>
+      <div class="btns" style="grid-template-columns:1fr">
+        <button type="button" class="fill" id="loginBtn">GitHubでログイン</button>
+      </div>
+    </div>
+    <div id="authInfo" hidden>
+      <div>ログイン中：<b id="who"></b></div>
+      <div class="btns">
+        <button type="button" class="fill" id="syncNow">今すぐ同期</button>
+        <button type="button" id="logout">ログアウト</button>
+      </div>
+    </div>
+  </div>
+  <div class="note" id="syncStatus"></div>
+</div>
+
 <div class="tools">
   <button id="csv">CSVで書き出す</button>
 </div>
@@ -131,12 +158,14 @@ const CATS = {
 const KEY = "kakeibo.v1";
 let items = [];
 try { items = JSON.parse(localStorage.getItem(KEY) || "[]"); } catch (e) { items = []; }
+items.forEach(i => { if (!i.updated) i.updated = i.id; });
 let view = new Date(); view.setDate(1);
 let selDay = null;
 
 const $ = id => document.getElementById(id);
 const yen = n => "¥" + Math.round(n).toLocaleString("ja-JP");
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify(items)); } catch (e) {} };
+const saveLocal = () => { try { localStorage.setItem(KEY, JSON.stringify(items)); } catch (e) {} };
+const save = () => { saveLocal(); scheduleSync(); };
 const today = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0,10); };
 const curType = () => document.querySelector("input[name=type]:checked").value;
 
@@ -148,7 +177,7 @@ function render() {
   const ym = view.getFullYear() + "-" + String(view.getMonth()+1).padStart(2,"0");
   $("monthLabel").textContent = `${view.getFullYear()}年${view.getMonth()+1}月`;
   if (selDay && !selDay.startsWith(ym)) selDay = null;
-  const monthItems = items.filter(i => i.date.startsWith(ym));
+  const monthItems = items.filter(i => !i.deleted && i.date.startsWith(ym));
   const list = monthItems.filter(i => !selDay || i.date === selDay)
     .sort((a,b) => b.date.localeCompare(a.date) || b.id - a.id);
   let inc = 0, exp = 0; const byCat = {};
@@ -184,8 +213,9 @@ $("form").addEventListener("submit", e => {
   e.preventDefault();
   const amount = parseInt($("amount").value, 10);
   if (!(amount > 0)) return;
-  items.push({ id: Date.now(), type: curType(), date: $("date").value, amount,
-               category: $("category").value, memo: $("memo").value.trim() });
+  const now = Date.now();
+  items.push({ id: now, type: curType(), date: $("date").value, amount,
+               category: $("category").value, memo: $("memo").value.trim(), updated: now });
   save();
   $("amount").value = ""; $("memo").value = "";
   const d = new Date($("date").value); view = new Date(d.getFullYear(), d.getMonth(), 1);
@@ -194,14 +224,15 @@ $("form").addEventListener("submit", e => {
 $("list").addEventListener("click", e => {
   const b = e.target.closest(".del"); if (!b) return;
   if (!confirm("この記録を削除しますか？")) return;
-  items = items.filter(i => i.id !== Number(b.dataset.id));
+  const it = items.find(i => i.id === Number(b.dataset.id));
+  if (it) { it.deleted = true; it.updated = Date.now(); }
   save(); render();
 });
 $("prev").onclick = () => { view = new Date(view.getFullYear(), view.getMonth()-1, 1); render(); };
 $("next").onclick = () => { view = new Date(view.getFullYear(), view.getMonth()+1, 1); render(); };
 $("csv").onclick = () => {
   const rows = [["日付","種別","カテゴリ","金額","メモ"]].concat(
-    items.slice().sort((a,b) => a.date.localeCompare(b.date)).map(i =>
+    items.filter(i => !i.deleted).sort((a,b) => a.date.localeCompare(b.date)).map(i =>
       [i.date, i.type === "income" ? "収入" : "支出", i.category, i.amount, i.memo]));
   const csv = "\ufeff" + rows.map(r => r.map(v => `"${String(v).replace(/"/g,'""')}"`).join(",")).join("\n");
   const a = document.createElement("a");
@@ -248,8 +279,82 @@ function setTab(cal) {
 $("tabList").onclick = () => setTab(false);
 $("tabCal").onclick = () => setTab(true);
 
+// ---- クラウド同期（Azure: Static Web Apps のログイン + Functions + Cosmos DB）----
+const USERKEY = "kakeibo.user";
+let user = null, syncing = false, again = false, timer = null;
+try { user = JSON.parse(localStorage.getItem(USERKEY) || "null"); } catch (e) {}
+const setStatus = t => { $("syncStatus").textContent = t; };
+const saveUser = () => { try { user ? localStorage.setItem(USERKEY, JSON.stringify(user)) : localStorage.removeItem(USERKEY); } catch (e) {} };
+
+function drawSync() {
+  $("loginBox").hidden = !!user;
+  $("authInfo").hidden = !user;
+  $("who").textContent = user || "";
+}
+
+async function initSync() {
+  if (location.protocol === "file:") { $("syncSetup").hidden = false; return; }
+  $("syncUI").hidden = false;
+  drawSync();
+  try {
+    const r = await fetch("/.auth/me", { cache: "no-store" });
+    const j = await r.json();
+    user = j.clientPrincipal ? j.clientPrincipal.userDetails : null;
+    saveUser(); drawSync();
+  } catch (e) { setStatus("オフラインのため、同期は接続後に行います"); }
+  if (user) sync();
+}
+
+async function api(method, body) {
+  const r = await fetch("/api/entries", {
+    method, cache: "no-store",
+    headers: body ? { "Content-Type": "application/json" } : {},
+    body: body ? JSON.stringify(body) : undefined
+  });
+  if (r.status === 401) throw Object.assign(new Error("ログインが必要です"), { code: "401" });
+  if (r.status === 403) throw Object.assign(new Error("このアカウントは許可されていません"), { code: "403" });
+  if (!r.ok) throw Object.assign(new Error("サーバーエラー（" + r.status + "）"), { code: "HTTP" + r.status });
+  return r.json();
+}
+
+function scheduleSync() { if (!user) return; clearTimeout(timer); timer = setTimeout(sync, 800); }
+
+// 端末とサーバーを突き合わせ、新しい方（updated が大きい方）を採用する
+async function sync() {
+  if (!user) return;
+  if (syncing) { again = true; return; }
+  syncing = true; setStatus("同期中…");
+  try {
+    const { items: remote } = await api("GET");
+    const rmap = new Map(remote.map(r => [Number(r.id), Object.assign({}, r, { id: Number(r.id) })]));
+    const lmap = new Map(items.map(i => [i.id, i]));
+    const push = items.filter(i => { const r = rmap.get(i.id); return !r || i.updated > r.updated; });
+    rmap.forEach((r, id) => {
+      const l = lmap.get(id);
+      if (!l) items.push(r);
+      else if (r.updated > l.updated) Object.assign(l, r);
+    });
+    for (let k = 0; k < push.length; k += 100) await api("POST", { items: push.slice(k, k + 100) });
+    saveLocal(); render();
+    setStatus("同期済み " + new Date().toLocaleTimeString("ja-JP", { hour: "2-digit", minute: "2-digit" }));
+  } catch (e) {
+    if (e.code === "401") {
+      user = null; saveUser(); drawSync(); setStatus("ログインの有効期限が切れました。もう一度ログインしてください");
+    } else setStatus("同期できませんでした（" + e.message + "）。データは端末に保存されています");
+  }
+  syncing = false;
+  if (again) { again = false; sync(); }
+}
+
+$("loginBtn").onclick = () => { location.href = "/.auth/login/github?post_login_redirect_uri=" + encodeURIComponent(location.pathname); };
+$("syncNow").onclick = () => sync();
+$("logout").onclick = () => { user = null; saveUser(); location.href = "/.auth/logout?post_logout_redirect_uri=" + encodeURIComponent(location.pathname); };
+document.addEventListener("visibilitychange", () => { if (!document.hidden) sync(); });
+window.addEventListener("online", () => sync());
+
 $("date").value = today();
 fillCats(); render();
+initSync();
 
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").catch(() => {});

@@ -1,0 +1,68 @@
+const { app } = require("@azure/functions");
+const { CosmosClient } = require("@azure/cosmos");
+
+// Static Web Apps の「環境変数」に COSMOS_CONNECTION（Cosmos DB の接続文字列）を設定する
+const client = new CosmosClient(process.env.COSMOS_CONNECTION);
+let ready;
+const getContainer = () => ready || (ready = (async () => {
+  const { database } = await client.databases.createIfNotExists({ id: "kakeibo" });
+  const { container } = await database.containers.createIfNotExists({
+    id: "entries", partitionKey: { paths: ["/userId"] }
+  });
+  return container;
+})().catch(e => { ready = null; throw e; }));
+
+// SWA がログインを確認したうえで付ける x-ms-client-principal から、ユーザーを取り出す
+function who(req) {
+  const h = req.headers.get("x-ms-client-principal");
+  if (!h) return null;
+  try {
+    const p = JSON.parse(Buffer.from(h, "base64").toString("utf8"));
+    return p.userId ? { id: p.userId, name: String(p.userDetails || "") } : null;
+  } catch { return null; }
+}
+
+// 許可するGitHubユーザー名（カンマ区切り）。未設定なら、ログインできる人は全員使える
+function allowed(u) {
+  const list = (process.env.ALLOWED_USERS || "").split(",").map(s => s.trim().toLowerCase()).filter(Boolean);
+  return !list.length || list.includes(u.name.toLowerCase());
+}
+
+const ok = x => x && Number.isSafeInteger(x.id) && Number.isSafeInteger(x.updated)
+  && ["income", "expense"].includes(x.type) && /^\d{4}-\d\d-\d\d$/.test(x.date)
+  && Number.isInteger(x.amount) && x.amount > 0 && x.amount < 1e10;
+
+app.http("entries", {
+  route: "entries",
+  methods: ["GET", "POST"],
+  authLevel: "anonymous", // ログイン確認は Static Web Apps 側（staticwebapp.config.json）で行う
+  handler: async (req, context) => {
+    const u = who(req);
+    if (!u) return { status: 401, jsonBody: { error: "unauthorized" } };
+    if (!allowed(u)) return { status: 403, jsonBody: { error: "forbidden" } };
+    try {
+      const c = await getContainer();
+      if (req.method === "POST") {
+        const body = await req.json().catch(() => ({}));
+        const items = (body.items || []).filter(ok).slice(0, 500).map(x => ({
+          id: String(x.id), userId: u.id, type: x.type, date: x.date, amount: x.amount,
+          category: String(x.category || "").slice(0, 30), memo: String(x.memo || "").slice(0, 100),
+          deleted: !!x.deleted, updated: x.updated
+        }));
+        for (let i = 0; i < items.length; i += 10)
+          await Promise.all(items.slice(i, i + 10).map(it => c.items.upsert(it)));
+        return { jsonBody: { saved: items.length } };
+      }
+      const { resources } = await c.items
+        .query({ query: "SELECT * FROM c WHERE c.userId = @u", parameters: [{ name: "@u", value: u.id }] },
+               { partitionKey: u.id })
+        .fetchAll();
+      return { jsonBody: { items: resources.map(r => ({
+        id: Number(r.id), type: r.type, date: r.date, amount: r.amount, category: r.category,
+        memo: r.memo, deleted: !!r.deleted, updated: r.updated })) } };
+    } catch (e) {
+      context.error(e);
+      return { status: 500, jsonBody: { error: "server" } };
+    }
+  }
+});
