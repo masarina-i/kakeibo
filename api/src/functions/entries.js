@@ -2,15 +2,17 @@ const { app } = require("@azure/functions");
 const { CosmosClient } = require("@azure/cosmos");
 
 // Static Web Apps の「環境変数」に COSMOS_CONNECTION（Cosmos DB の接続文字列）を設定する
-const client = new CosmosClient(process.env.COSMOS_CONNECTION);
-let ready;
+// 読み込み時に失敗して関数ごと消えないよう、接続は最初に使うときに作る
+let client, ready;
 const getContainer = () => ready || (ready = (async () => {
+  if (!process.env.COSMOS_CONNECTION) throw Object.assign(new Error("COSMOS_CONNECTION is not set"), { hint: "no-connection" });
+  client = client || new CosmosClient(process.env.COSMOS_CONNECTION);
   const { database } = await client.databases.createIfNotExists({ id: "kakeibo" });
   const { container } = await database.containers.createIfNotExists({
     id: "entries", partitionKey: { paths: ["/userId"] }
   });
   return container;
-})().catch(e => { ready = null; throw e; }));
+})().catch(e => { ready = null; client = null; throw e; }));
 
 // SWA がログインを確認したうえで付ける x-ms-client-principal から、ユーザーを取り出す
 function who(req) {
@@ -62,7 +64,7 @@ app.http("entries", {
         memo: r.memo, deleted: !!r.deleted, updated: r.updated })) } };
     } catch (e) {
       context.error(e);
-      return { status: 500, jsonBody: { error: "server" } };
+      return { status: 500, jsonBody: { error: e.hint || "server" } };
     }
   }
 });
