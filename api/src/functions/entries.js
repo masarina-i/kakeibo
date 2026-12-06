@@ -64,7 +64,9 @@ app.http("entries", {
         memo: r.memo, deleted: !!r.deleted, updated: r.updated })) } };
     } catch (e) {
       context.error(e);
-      return { status: 500, jsonBody: { error: e.hint || "server" } };
+      // 原因を調べやすいよう、エラーの種類と文章の先頭を返す（ログインして許可されたユーザーにだけ見える）
+      const detail = `${e.code || e.name || "Error"}: ${String(e.message || "").replace(/\s+/g, " ").slice(0, 300)}`;
+      return { status: 500, jsonBody: { error: e.hint || "server", detail } };
     }
   }
 });
