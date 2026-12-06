@@ -2,11 +2,20 @@ const { app } = require("@azure/functions");
 const { CosmosClient } = require("@azure/cosmos");
 
 // Static Web Apps の「環境変数」に COSMOS_CONNECTION（Cosmos DB の接続文字列）を設定する
+// ライブラリの文字列解析に頼らず、接続先とキーを自分で取り出す（空白・改行・引用符が混ざっても読める）
+function cosmosOptions() {
+  const raw = String(process.env.COSMOS_CONNECTION || "").trim().replace(/^["'\s]+|["'\s]+$/g, "");
+  if (!raw) return { hint: "no-connection" };
+  const m = raw.match(/AccountEndpoint\s*=\s*([^;\s]+)\s*;\s*AccountKey\s*=\s*([^;\s]+)/i);
+  return m ? { endpoint: m[1], key: m[2] } : { hint: "bad-connection" };
+}
+
 // 読み込み時に失敗して関数ごと消えないよう、接続は最初に使うときに作る
 let client, ready;
 const getContainer = () => ready || (ready = (async () => {
-  if (!process.env.COSMOS_CONNECTION) throw Object.assign(new Error("COSMOS_CONNECTION is not set"), { hint: "no-connection" });
-  client = client || new CosmosClient(process.env.COSMOS_CONNECTION);
+  const o = cosmosOptions();
+  if (o.hint) throw Object.assign(new Error("COSMOS_CONNECTION: " + o.hint), { hint: o.hint });
+  client = client || new CosmosClient({ endpoint: o.endpoint, key: o.key });
   const { database } = await client.databases.createIfNotExists({ id: "kakeibo" });
   const { container } = await database.containers.createIfNotExists({
     id: "entries", partitionKey: { paths: ["/userId"] }
