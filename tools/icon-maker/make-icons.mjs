@@ -19,7 +19,7 @@ import path from "node:path";
 
 // ★ ここを書き換えて、好きなアイコンを作れます ★
 const CONFIG = {
-  icon: "fa6/FaYenSign", // 「パック名/アイコン名」  例: "tb/TbCurrencyYen"、"pi/PiCurrencyJpyBold"、"lu/LuJapaneseYen"
+  icon: "tb/TbPigMoney", // 「パック名/アイコン名」  例: "tb/TbCurrencyYen"、"pi/PiCurrencyJpyBold"、"lu/LuJapaneseYen"
   background: "#8B5E3C", // 背景の色（モカ）
   color: "#FFFFFF", // アイコンの色
   scale: 0.56, // 背景に対する、アイコンの大きさ（0.5〜0.6がおすすめ。大きすぎると、丸く切り抜かれたときに欠けます）
