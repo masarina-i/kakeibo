@@ -1,5 +1,5 @@
 /* ★ 色は、ここで変えられます */
-:root { --green:#2f855a; --on-main:#fff; --red:#c53030; --bg:#f5f7f6; --card:#fff; --text:#1a202c; --sub:#718096; }
+:root { --green:#2f855a; --red:#c53030; --bg:#f5f7f6; --card:#fff; --text:#1a202c; --sub:#718096; }
 @media (prefers-color-scheme: dark) {
   :root { --bg:#111815; --card:#1c2420; --text:#edf2f0; --sub:#9aa9a2; }
 }
@@ -17,11 +17,11 @@ form { display:grid; gap:10px; }
 .seg { display:grid; grid-template-columns:1fr 1fr; border:1px solid var(--green); border-radius:10px; overflow:hidden; }
 .seg label { text-align:center; padding:9px; cursor:pointer; color:var(--green); }
 .seg input { display:none; }
-.seg input:checked + span { display:block; background:var(--green); color:var(--on-main); margin:-9px; padding:9px; }
+.seg input:checked + span { display:block; background:var(--green); color:#fff; margin:-9px; padding:9px; }
 input[type=date], input[type=number], input[type=text], select {
   width:100%; font-size:16px; padding:10px; border-radius:10px; border:1px solid #cbd5d0; background:var(--card); color:var(--text); }
 .row { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
-.primary { background:var(--green); color:var(--on-main); border:none; border-radius:10px; padding:12px; font-size:16px; font-weight:600; }
+.primary { background:var(--green); color:#fff; border:none; border-radius:10px; padding:12px; font-size:16px; font-weight:600; }
 .toast { text-align:center; color:var(--green); font-size:14px; min-height:18px; }
 
 /* 記録の一覧 */
@@ -44,7 +44,7 @@ li:last-child { border-bottom:none; }
 .bar .b i { display:block; height:100%; background:var(--red); } .bar .v { width:80px; text-align:right; }
 .tabs { display:grid; grid-template-columns:1fr 1fr; margin-bottom:14px; border:1px solid var(--green); border-radius:10px; overflow:hidden; }
 .tabs button { background:none; border:none; padding:10px; font-size:15px; color:var(--green); }
-.tabs button.on { background:var(--green); color:var(--on-main); font-weight:600; }
+.tabs button.on { background:var(--green); color:#fff; font-weight:600; }
 .daybar { display:flex; align-items:center; gap:8px; margin-bottom:6px; }
 .daylabel { color:var(--green); font-size:14px; font-weight:600; flex:1; }
 .daybar button { background:none; border:1px solid var(--green); color:var(--green); border-radius:8px; padding:5px 10px; font-size:13px; }
@@ -59,7 +59,7 @@ li:last-child { border-bottom:none; }
 .day .n { font-size:13px; font-weight:600; }
 .day .i { color:var(--green); } .day .e { color:var(--red); }
 .day.blank { border:none; visibility:hidden; }
-.day.today .n { background:var(--green); color:var(--on-main); border-radius:50%; width:20px; height:20px; line-height:20px; text-align:center; }
+.day.today .n { background:var(--green); color:#fff; border-radius:50%; width:20px; height:20px; line-height:20px; text-align:center; }
 .day.sel { outline:2px solid var(--green); }
 
 /* 設定 */
@@ -67,7 +67,7 @@ li:last-child { border-bottom:none; }
 .btns { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
 .btns.one { grid-template-columns:1fr; }
 .btns button { border:1px solid var(--green); background:none; color:var(--green); border-radius:10px; padding:10px; font-size:15px; }
-.btns button.fill { background:var(--green); color:var(--on-main); }
+.btns button.fill { background:var(--green); color:#fff; }
 
 /* 下のタブ */
 .tabbar { position:fixed; left:0; right:0; bottom:0; display:flex; justify-content:center; background:var(--card);
@@ -76,8 +76,3 @@ li:last-child { border-bottom:none; }
                  display:flex; flex-direction:column; align-items:center; gap:2px; }
 .tabbar button .ic { font-size:20px; line-height:1.2; }
 .tabbar button.on { color:var(--green); font-weight:700; }
-
-/* 色の選択 */
-.swatches { display:flex; flex-wrap:wrap; gap:12px; margin-top:12px; }
-.swatch { width:44px; height:44px; border-radius:50%; border:3px solid transparent; box-shadow:0 0 0 1px rgba(128,128,128,.4); padding:0; }
-.swatch.on { border-color:var(--card); box-shadow:0 0 0 3px var(--text); }
