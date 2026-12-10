@@ -1,12 +1,12 @@
 // 同じサイトのファイルは「ネット優先、だめならキャッシュ」なので、更新は自動で反映されます。
-const VERSION = "kakeibo-v5";
+// （ビルドで名前が変わるファイルは、最初に開いたときに自動でキャッシュされます）
+const VERSION = "kakeibo-v6";
 const FILES = [
-  "./",
-  "./index.html",
-  "./manifest.json",
-  "./icons/icon-192.png",
-  "./icons/icon-512.png",
-  "./icons/apple-touch-icon.png"
+  "/",
+  "/manifest.json",
+  "/icons/icon-192.png",
+  "/icons/icon-512.png",
+  "/icons/apple-touch-icon.png"
 ];
 
 self.addEventListener("install", e => {
@@ -30,6 +30,6 @@ self.addEventListener("fetch", e => {
     fetch(e.request).then(res => {
       if (res.ok) { const copy = res.clone(); caches.open(VERSION).then(c => c.put(e.request, copy)); }
       return res;
-    }).catch(() => caches.match(e.request).then(hit => hit || caches.match("./index.html")))
+    }).catch(() => caches.match(e.request).then(hit => hit || caches.match("/")))
   );
 });

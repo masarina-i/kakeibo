@@ -1,6 +1,7 @@
 {
-  "name": "kakeibo-api",
-  "version": "1.0.0",
+  "name": "kakeibo-backend",
+  "version": "2.0.0",
+  "private": true,
   "main": "src/functions/*.js",
   "dependencies": {
     "@azure/cosmos": "^4.2.0",
