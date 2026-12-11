@@ -42,15 +42,15 @@ export function SummaryPage({ entries, ym, onYmChange, onDelete, onPickDate }: P
         <div className="summary">
           <div>
             <small>収入</small>
-            <b className="inc">{yen(sum.income)}</b>
+            <b className={sum.income > 0 ? "inc" : ""}>{yen(sum.income)}</b>
           </div>
           <div>
             <small>支出</small>
-            <b className="exp">{yen(sum.expense)}</b>
+            <b className={sum.expense > 0 ? "exp" : ""}>{yen(sum.expense)}</b>
           </div>
           <div>
             <small>残り</small>
-            <b className={sum.balance < 0 ? "exp" : "inc"}>{yen(sum.balance)}</b>
+            <b className={sum.balance < 0 ? "exp" : sum.balance > 0 ? "inc" : ""}>{yen(sum.balance)}</b>
           </div>
         </div>
       </div>
