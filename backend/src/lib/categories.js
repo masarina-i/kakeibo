@@ -11,7 +11,7 @@ function isValid(x) {
     !!x &&
     typeof x.id === "string" &&
     /^[A-Za-z0-9_-]{1,64}$/.test(x.id) && // Cosmos DB の id に使えない文字（/ \ ? #）を避ける
-    ["income", "expense"].includes(x.type) &&
+    ["income", "expense", "payment"].includes(x.type) &&
     typeof x.name === "string" &&
     x.name.trim().length >= 1 &&
     x.name.length <= 30 &&

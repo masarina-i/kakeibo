@@ -1,5 +1,5 @@
 import { useCallback, useRef, useState } from "react";
-import type { CategoryItem, EntryType } from "../types";
+import type { CategoryItem, MasterType } from "../types";
 import { addItem, loadItems, removeItem, resetItems, saveItems } from "../lib/categories";
 
 /**
@@ -31,9 +31,9 @@ export function useCategories() {
     [replaceAll],
   );
 
-  const add = useCallback((type: EntryType, name: string) => apply(addItem(latest.current, type, name)), [apply]);
+  const add = useCallback((type: MasterType, name: string) => apply(addItem(latest.current, type, name)), [apply]);
   const remove = useCallback((id: string) => apply(removeItem(latest.current, id)), [apply]);
-  const reset = useCallback(() => apply({ items: resetItems(latest.current) }), [apply]);
+  const reset = useCallback((type: MasterType) => apply({ items: resetItems(latest.current, type) }), [apply]);
 
   return { items, version, add, remove, reset, replaceAll, getItems };
 }

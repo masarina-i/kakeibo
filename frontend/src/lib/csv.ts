@@ -6,7 +6,7 @@ export function downloadCsv(all: Entry[]): void {
   all
     .filter((e) => !e.deleted)
     .sort((a, b) => a.date.localeCompare(b.date))
-    .forEach((e) => rows.push([e.date, e.type === "income" ? "収入" : "支出", e.category, e.paymentmethod, e.amount, e.memo]));
+    .forEach((e) => rows.push([e.date, e.type === "income" ? "収入" : "支出", e.category, e.payment, e.amount, e.memo]));
 
   const csv = "﻿" + rows.map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\n");
   const a = document.createElement("a");

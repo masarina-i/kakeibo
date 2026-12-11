@@ -14,7 +14,7 @@ export function loadEntries(): Entry[] {
       date: String(r.date ?? ""),
       amount: Number(r.amount) || 0,
       category: String(r.category ?? ""),
-      paymentmethod: String(r.paymentmethod ?? ""),
+      payment: String(r.payment ?? ""), // 以前の記録には、支払い方法がない
       memo: String(r.memo ?? ""),
       deleted: !!r.deleted,
       updated: Number(r.updated) || Number(r.id), // 古いデータには updated がないので、id で代用する

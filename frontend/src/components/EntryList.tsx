@@ -23,7 +23,7 @@ export function EntryList({ entries, onDelete, emptyText }: Props) {
             <div>{e.category}</div>
             <small>
               {shortDate(e.date)}
-              {e.paymentmethod ? ` ・ ${e.paymentmethod}` : ""}
+              {e.payment ? ` ・ ${e.payment}` : ""}
               {e.memo ? ` ・ ${e.memo}` : ""}
             </small>
           </div>

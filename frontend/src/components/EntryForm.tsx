@@ -2,22 +2,23 @@ import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import type { CategoryNames } from "../lib/categories";
 import type { EntryType, NewEntry } from "../types";
-import { PAYMENT_METHODS } from "../config";
 
 type Props = {
   categories: CategoryNames;
+  payments: string[];
   date: string;
   onDateChange: (date: string) => void;
   onAdd: (entry: NewEntry) => void;
 };
 
 /** 記録の入力フォーム */
-export function EntryForm({ categories: cats, date, onDateChange, onAdd }: Props) {
+export function EntryForm({ categories: cats, payments, date, onDateChange, onAdd }: Props) {
   const [type, setType] = useState<EntryType>("expense");
   const [picked, setPicked] = useState("");
   // 選んだ項目が（削除や同期で）なくなっていたら、先頭の項目にする
   const category = cats[type].includes(picked) ? picked : cats[type][0];
-  const [payment, setPayment] = useState(PAYMENT_METHODS[0] ?? "");
+  const [pickedPay, setPickedPay] = useState("");
+  const payment = payments.includes(pickedPay) ? pickedPay : (payments[0] ?? "");
   const [amount, setAmount] = useState("");
   const [memo, setMemo] = useState("");
   const [toast, setToast] = useState("");
@@ -34,8 +35,8 @@ export function EntryForm({ categories: cats, date, onDateChange, onAdd }: Props
     e.preventDefault();
     const n = parseInt(amount, 10);
     if (!(n > 0) || !date) return;
-        onAdd({ type, date, amount: n, category, paymentmethod: type === "expense" ? payment : "", memo: memo.trim() });
-        setAmount("");
+    onAdd({ type, date, amount: n, category, payment: type === "expense" ? payment : "", memo: memo.trim() });
+    setAmount("");
     setMemo("");
     setToast("追加しました");
     window.clearTimeout(toastTimer.current);
@@ -72,8 +73,8 @@ export function EntryForm({ categories: cats, date, onDateChange, onAdd }: Props
         ))}
       </select>
       {type === "expense" && (
-        <select value={payment} onChange={(e) => setPayment(e.target.value)} aria-label="支払い方法">
-          {PAYMENT_METHODS.map((m) => (
+        <select value={payment} onChange={(e) => setPickedPay(e.target.value)} aria-label="支払い方法">
+          {payments.map((m) => (
             <option key={m}>{m}</option>
           ))}
         </select>

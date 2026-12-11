@@ -3,7 +3,7 @@ import { TabBar } from "./components/TabBar";
 import { useCategories } from "./hooks/useCategories";
 import { useCloud } from "./hooks/useCloud";
 import { useEntries } from "./hooks/useEntries";
-import { activeNames } from "./lib/categories";
+import { activeNames, activePayments } from "./lib/categories";
 import { monthKey, today } from "./lib/format";
 import { InputPage } from "./pages/InputPage";
 import { SettingsPage } from "./pages/SettingsPage";
@@ -54,6 +54,7 @@ export default function App() {
           <InputPage
             entries={store.entries}
             categories={activeNames(cats.items)}
+            payments={activePayments(cats.items)}
             date={formDate}
             onDateChange={setFormDate}
             onAdd={handleAdd}

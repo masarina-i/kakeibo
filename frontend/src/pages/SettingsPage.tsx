@@ -11,9 +11,10 @@ type Props = { cloud: CloudState; entries: Entry[]; cats: CategoryStore };
 
 /** 設定ページ：項目の管理、テーマカラー、クラウド同期、CSVの書き出し */
 export function SettingsPage({ cloud, entries, cats }: Props) {
-  const [view, setView] = useState<"main" | "categories" | "theme">("main");
+  const [view, setView] = useState<"main" | "categories" | "payment" | "theme">("main");
 
-  if (view === "categories") return <CategoryEditor cats={cats} onBack={() => setView("main")} />;
+  if (view === "categories") return <CategoryEditor cats={cats} kind="category" onBack={() => setView("main")} />;
+  if (view === "payment") return <CategoryEditor cats={cats} kind="payment" onBack={() => setView("main")} />;
   if (view === "theme")
     return (
       <section>
@@ -33,6 +34,15 @@ export function SettingsPage({ cloud, entries, cats }: Props) {
           <strong>項目の管理</strong>
           <span className="note" style={{ display: "block", marginTop: 2 }}>
             支出・収入の項目を、追加・削除します
+          </span>
+        </span>
+        <span aria-hidden="true">›</span>
+      </button>
+      <button type="button" className="card linkrow" onClick={() => setView("payment")}>
+        <span>
+          <strong>支払い方法の管理</strong>
+          <span className="note" style={{ display: "block", marginTop: 2 }}>
+            現金・カードなど、支払い方法を追加・削除します
           </span>
         </span>
         <span aria-hidden="true">›</span>

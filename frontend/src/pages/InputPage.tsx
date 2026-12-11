@@ -8,6 +8,7 @@ import type { Entry, NewEntry } from "../types";
 type Props = {
   entries: Entry[];
   categories: CategoryNames;
+  payments: string[];
   date: string;
   onDateChange: (date: string) => void;
   onAdd: (entry: NewEntry) => void;
@@ -16,12 +17,12 @@ type Props = {
 };
 
 /** 入力ページ：入力フォームと、最近の入力 */
-export function InputPage({ entries, categories, date, onDateChange, onAdd, onDelete, syncStatus }: Props) {
+export function InputPage({ entries, categories, payments, date, onDateChange, onAdd, onDelete, syncStatus }: Props) {
   return (
     <section>
       <h1>入力</h1>
       <div className="card">
-        <EntryForm categories={categories} date={date} onDateChange={onDateChange} onAdd={onAdd} />
+        <EntryForm categories={categories} payments={payments} date={date} onDateChange={onDateChange} onAdd={onAdd} />
       </div>
       <div className="card">
         <strong>最近の入力</strong>
