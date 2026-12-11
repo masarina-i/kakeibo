@@ -1,38 +1,32 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
-import { addName, loadCategories, MAX_NAME_LENGTH, resetCategories, saveCategories } from "../lib/categories";
+import { activeItems, MAX_NAME_LENGTH } from "../lib/categories";
+import type { CategoryStore } from "../hooks/useCategories";
 import type { EntryType } from "../types";
 
-type Props = { onBack: () => void };
+type Props = { cats: CategoryStore; onBack: () => void };
 
-/** 項目（カテゴリ）を、追加・削除するページ */
-export function CategoryEditor({ onBack }: Props) {
-  const [cats, setCats] = useState(loadCategories);
+/** 項目（カテゴリ）を、追加・削除するページ。変更はクラウドの項目マスタにも保存される */
+export function CategoryEditor({ cats, onBack }: Props) {
   const [type, setType] = useState<EntryType>("expense");
   const [name, setName] = useState("");
   const [error, setError] = useState("");
 
-  const update = (next: typeof cats) => {
-    setCats(next);
-    saveCategories(next);
+  const pick = (t: EntryType) => {
+    setType(t);
+    setError("");
   };
 
   const add = (e: FormEvent) => {
     e.preventDefault();
-    const r = addName(cats[type], name);
-    if (r.error) return setError(r.error);
-    update({ ...cats, [type]: r.list });
-    setName("");
-    setError("");
+    const err = cats.add(type, name);
+    setError(err ?? "");
+    if (!err) setName("");
   };
 
-  const remove = (c: string) => {
-    if (cats[type].length <= 1) return setError("項目は、最低1つ必要です");
-    update({ ...cats, [type]: cats[type].filter((x) => x !== c) });
-    setError("");
-  };
+  const remove = (id: string) => setError(cats.remove(id) ?? "");
 
-  const list = cats[type];
+  const list = activeItems(cats.items, type);
 
   return (
     <section>
@@ -44,22 +38,22 @@ export function CategoryEditor({ onBack }: Props) {
       <div className="card">
         <div className="seg">
           <label>
-            <input type="radio" name="ctype" checked={type === "expense"} onChange={() => { setType("expense"); setError(""); }} />
+            <input type="radio" name="ctype" checked={type === "expense"} onChange={() => pick("expense")} />
             <span>支出</span>
           </label>
           <label>
-            <input type="radio" name="ctype" checked={type === "income"} onChange={() => { setType("income"); setError(""); }} />
+            <input type="radio" name="ctype" checked={type === "income"} onChange={() => pick("income")} />
             <span>収入</span>
           </label>
         </div>
 
         <ul style={{ marginTop: 8 }}>
           {list.map((c) => (
-            <li key={c}>
+            <li key={c.id}>
               <div className="info">
-                <div>{c}</div>
+                <div>{c.name}</div>
               </div>
-              <button type="button" className="del" aria-label={`${c}を削除`} onClick={() => remove(c)}>
+              <button type="button" className="del" aria-label={`${c.name}を削除`} onClick={() => remove(c.id)}>
                 ×
               </button>
             </li>
@@ -90,7 +84,7 @@ export function CategoryEditor({ onBack }: Props) {
           type="button"
           onClick={() => {
             if (window.confirm("項目を、最初の状態に戻しますか？（記録は消えません）")) {
-              setCats(resetCategories());
+              cats.reset();
               setError("");
             }
           }}
@@ -98,7 +92,7 @@ export function CategoryEditor({ onBack }: Props) {
           最初の項目に戻す
         </button>
       </div>
-      <div className="note">項目は、この端末の中に保存されます。</div>
+      <div className="note">項目は、ログインしていればクラウドに保存され、他の端末にも反映されます。</div>
     </section>
   );
 }

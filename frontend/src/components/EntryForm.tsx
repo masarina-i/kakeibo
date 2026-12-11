@@ -1,19 +1,21 @@
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
-import { loadCategories } from "../lib/categories";
+import type { CategoryNames } from "../lib/categories";
 import type { EntryType, NewEntry } from "../types";
 
 type Props = {
+  categories: CategoryNames;
   date: string;
   onDateChange: (date: string) => void;
   onAdd: (entry: NewEntry) => void;
 };
 
 /** 記録の入力フォーム */
-export function EntryForm({ date, onDateChange, onAdd }: Props) {
-  const [cats] = useState(loadCategories); // 設定ページで決めた項目
+export function EntryForm({ categories: cats, date, onDateChange, onAdd }: Props) {
   const [type, setType] = useState<EntryType>("expense");
-  const [category, setCategory] = useState(cats.expense[0]);
+  const [picked, setPicked] = useState("");
+  // 選んだ項目が（削除や同期で）なくなっていたら、先頭の項目にする
+  const category = cats[type].includes(picked) ? picked : cats[type][0];
   const [amount, setAmount] = useState("");
   const [memo, setMemo] = useState("");
   const [toast, setToast] = useState("");
@@ -23,7 +25,7 @@ export function EntryForm({ date, onDateChange, onAdd }: Props) {
 
   const changeType = (t: EntryType) => {
     setType(t);
-    setCategory(cats[t][0]);
+    setPicked("");
   };
 
   const submit = (e: FormEvent) => {
@@ -62,7 +64,7 @@ export function EntryForm({ date, onDateChange, onAdd }: Props) {
           required
         />
       </div>
-      <select value={category} onChange={(e) => setCategory(e.target.value)}>
+      <select value={category} onChange={(e) => setPicked(e.target.value)}>
         {cats[type].map((c) => (
           <option key={c}>{c}</option>
         ))}

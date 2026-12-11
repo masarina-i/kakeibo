@@ -1,12 +1,18 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { Entry } from "../types";
-import { ApiError, fetchRemote, pushEntries } from "../lib/api";
+import type { CategoryItem, Entry } from "../types";
+import { ApiError, fetchRemote, fetchRemoteCategories, pushCategories, pushEntries } from "../lib/api";
 import { fetchAuth, goLogin, goLogout } from "../lib/auth";
+import { mergeCategories } from "../lib/mergeCategories";
 import { mergeEntries } from "../lib/merge";
 import { loadUser, saveUser } from "../lib/storage";
 
 /** クラウド同期とログインの状態 */
-export function useCloud(getEntries: () => Entry[], replaceAll: (e: Entry[]) => void) {
+export function useCloud(
+  getEntries: () => Entry[],
+  replaceAll: (e: Entry[]) => void,
+  getCategories: () => CategoryItem[],
+  replaceCategories: (c: CategoryItem[]) => void,
+) {
   const [available, setAvailable] = useState(location.protocol !== "file:");
   const [user, setUser] = useState<string | null>(loadUser);
   const [status, setStatus] = useState("");
@@ -29,6 +35,11 @@ export function useCloud(getEntries: () => Entry[], replaceAll: (e: Entry[]) => 
       const { merged, toPush } = mergeEntries(getEntries(), remote);
       replaceAll(merged);
       await pushEntries(toPush);
+      // 項目マスタも、同じように突き合わせる
+      const remoteCats = await fetchRemoteCategories();
+      const cats = mergeCategories(getCategories(), remoteCats);
+      replaceCategories(cats.merged);
+      await pushCategories(cats.toPush);
       setStatus("同期済み " + new Date().toLocaleTimeString("ja-JP", { hour: "2-digit", minute: "2-digit" }));
     } catch (e) {
       if (e instanceof ApiError && e.status === 401) {
@@ -39,7 +50,7 @@ export function useCloud(getEntries: () => Entry[], replaceAll: (e: Entry[]) => 
         setStatus(`同期できませんでした（${msg}）。データは端末に保存されています`);
       }
     }
-  }, [getEntries, replaceAll, updateUser]);
+  }, [getEntries, replaceAll, getCategories, replaceCategories, updateUser]);
 
   /** 同期中に変更があった場合は、終わってからもう一度行う */
   const sync = useCallback(async () => {

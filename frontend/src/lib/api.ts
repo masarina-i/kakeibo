@@ -1,4 +1,4 @@
-import type { Entry } from "../types";
+import type { CategoryItem, Entry } from "../types";
 
 /** サーバー（backend）との通信 */
 
@@ -10,8 +10,8 @@ export class ApiError extends Error {
   }
 }
 
-async function request<T>(method: "GET" | "POST", body?: unknown): Promise<T> {
-  const res = await fetch("/api/entries", {
+async function request<T>(path: string, method: "GET" | "POST", body?: unknown): Promise<T> {
+  const res = await fetch(path, {
     method,
     cache: "no-store",
     headers: body ? { "Content-Type": "application/json" } : undefined,
@@ -25,13 +25,26 @@ async function request<T>(method: "GET" | "POST", body?: unknown): Promise<T> {
 
 /** サーバーにある自分の記録を、すべて取得する */
 export async function fetchRemote(): Promise<Entry[]> {
-  const data = await request<{ items: Entry[] }>("GET");
+  const data = await request<{ items: Entry[] }>("/api/entries", "GET");
   return data.items;
 }
 
 /** 記録をサーバーに送る（100件ずつ） */
 export async function pushEntries(list: Entry[]): Promise<void> {
   for (let i = 0; i < list.length; i += 100) {
-    await request("POST", { items: list.slice(i, i + 100) });
+    await request("/api/entries", "POST", { items: list.slice(i, i + 100) });
+  }
+}
+
+/** サーバーにある自分の項目マスタを、すべて取得する */
+export async function fetchRemoteCategories(): Promise<CategoryItem[]> {
+  const data = await request<{ items: CategoryItem[] }>("/api/categories", "GET");
+  return data.items;
+}
+
+/** 項目マスタをサーバーに送る（100件ずつ） */
+export async function pushCategories(list: CategoryItem[]): Promise<void> {
+  for (let i = 0; i < list.length; i += 100) {
+    await request("/api/categories", "POST", { items: list.slice(i, i + 100) });
   }
 }

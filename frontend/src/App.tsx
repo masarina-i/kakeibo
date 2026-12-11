@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
 import { TabBar } from "./components/TabBar";
+import { useCategories } from "./hooks/useCategories";
 import { useCloud } from "./hooks/useCloud";
 import { useEntries } from "./hooks/useEntries";
+import { activeNames } from "./lib/categories";
 import { monthKey, today } from "./lib/format";
 import { InputPage } from "./pages/InputPage";
 import { SettingsPage } from "./pages/SettingsPage";
@@ -16,17 +18,18 @@ function pageFromHash(): PageName {
 
 export default function App() {
   const store = useEntries();
-  const cloud = useCloud(store.getEntries, store.replaceAll);
+  const cats = useCategories();
+  const cloud = useCloud(store.getEntries, store.replaceAll, cats.getItems, cats.replaceAll);
   const { schedule } = cloud;
 
   const [page, setPage] = useState<PageName>(pageFromHash);
   const [ym, setYm] = useState(() => monthKey(new Date())); // サマリーで表示中の月
   const [formDate, setFormDate] = useState(today); // 入力フォームの日付
 
-  // 記録を追加・削除したら、少し待ってクラウドに同期する
+  // 記録や項目を変えたら、少し待ってクラウドに同期する
   useEffect(() => {
-    if (store.version > 0) schedule();
-  }, [store.version, schedule]);
+    if (store.version + cats.version > 0) schedule();
+  }, [store.version, cats.version, schedule]);
 
   const go = (p: PageName) => {
     setPage(p);
@@ -50,6 +53,7 @@ export default function App() {
         {page === "input" && (
           <InputPage
             entries={store.entries}
+            categories={activeNames(cats.items)}
             date={formDate}
             onDateChange={setFormDate}
             onAdd={handleAdd}
@@ -66,7 +70,7 @@ export default function App() {
             onPickDate={pickDate}
           />
         )}
-        {page === "settings" && <SettingsPage cloud={cloud} entries={store.entries} />}
+        {page === "settings" && <SettingsPage cloud={cloud} entries={store.entries} cats={cats} />}
       </main>
       <TabBar page={page} onChange={go} />
     </>

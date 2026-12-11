@@ -12,6 +12,16 @@ export interface Entry {
   updated: number; // 最後に変えた時刻。同期のとき、新しい方を採用するのに使う
 }
 
+/** 項目マスタの1行。クラウド（Cosmos DB の categories コンテナー）にも、同じ形で保存されます。 */
+export interface CategoryItem {
+  id: string; // 初期の項目は "d-expense-0" のような決まった id。自分で足した項目は "c-時刻"
+  type: EntryType;
+  name: string;
+  order: number; // 並び順（小さいほど上）
+  deleted?: boolean; // 削除した項目は、他の端末に伝えるため、印だけ付けて残す
+  updated: number; // 最後に変えた時刻。同期のとき、新しい方を採用するのに使う
+}
+
 /** 入力フォームから渡される、新しい記録 */
 export type NewEntry = Omit<Entry, "id" | "updated" | "deleted">;
 

@@ -2,17 +2,18 @@ import { useState } from "react";
 import { CategoryEditor } from "../components/CategoryEditor";
 import { SyncPanel } from "../components/SyncPanel";
 import { ThemePicker } from "../components/ThemePicker";
+import type { CategoryStore } from "../hooks/useCategories";
 import type { CloudState } from "../hooks/useCloud";
 import { downloadCsv } from "../lib/csv";
 import type { Entry } from "../types";
 
-type Props = { cloud: CloudState; entries: Entry[] };
+type Props = { cloud: CloudState; entries: Entry[]; cats: CategoryStore };
 
 /** 設定ページ：項目の管理、テーマカラー、クラウド同期、CSVの書き出し */
-export function SettingsPage({ cloud, entries }: Props) {
+export function SettingsPage({ cloud, entries, cats }: Props) {
   const [view, setView] = useState<"main" | "categories">("main");
 
-  if (view === "categories") return <CategoryEditor onBack={() => setView("main")} />;
+  if (view === "categories") return <CategoryEditor cats={cats} onBack={() => setView("main")} />;
 
   return (
     <section>
