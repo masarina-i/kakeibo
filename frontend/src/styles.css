@@ -20,7 +20,9 @@ form { display:grid; gap:10px; }
 .seg input:checked + span { display:block; background:var(--green); color:var(--on-main); margin:-9px; padding:9px; }
 input[type=date], input[type=number], input[type=text], select {
   width:100%; font-size:16px; padding:10px; border-radius:10px; border:1px solid #cbd5d0; background:var(--card); color:var(--text); }
-.row { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.row { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:10px; }
+.row > * { min-width:0; }
+input[type=date] { -webkit-appearance:none; appearance:none; min-height:44px; }
 .primary { background:var(--green); color:var(--on-main); border:none; border-radius:10px; padding:12px; font-size:16px; font-weight:600; }
 .toast { text-align:center; color:var(--green); font-size:14px; min-height:18px; }
 
