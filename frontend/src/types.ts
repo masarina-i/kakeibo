@@ -7,6 +7,7 @@ export interface Entry {
   date: string; // "2026-12-06"
   amount: number;
   category: string;
+  paymentmethod: string;
   memo: string;
   deleted?: boolean; // 削除した記録は、他の端末に伝えるため、印だけ付けて残す
   updated: number; // 最後に変えた時刻。同期のとき、新しい方を採用するのに使う

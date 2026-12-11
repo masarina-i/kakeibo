@@ -8,6 +8,9 @@ export const CATEGORIES: Record<EntryType, string[]> = {
   income: ["給料", "副収入", "その他"],
 };
 
+/** 支払い方法の選択肢（支出のときに選びます）。足したり、並べ替えたりできます。 */
+export const PAYMENT_METHODS: string[] = ["クレジットカード", "現金",  "電子マネー・QR(paypay)", "銀行引き落とし", "その他"];
+
 /** 入力ページに出す「最近の入力」の件数 */
 export const RECENT_COUNT = 8;
 

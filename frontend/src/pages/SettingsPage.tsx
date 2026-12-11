@@ -11,9 +11,19 @@ type Props = { cloud: CloudState; entries: Entry[]; cats: CategoryStore };
 
 /** 設定ページ：項目の管理、テーマカラー、クラウド同期、CSVの書き出し */
 export function SettingsPage({ cloud, entries, cats }: Props) {
-  const [view, setView] = useState<"main" | "categories">("main");
+  const [view, setView] = useState<"main" | "categories" | "theme">("main");
 
   if (view === "categories") return <CategoryEditor cats={cats} onBack={() => setView("main")} />;
+  if (view === "theme")
+    return (
+      <section>
+        <button type="button" className="back" onClick={() => setView("main")}>
+          ‹ 設定にもどる
+        </button>
+        <h1>テーマカラー</h1>
+        <ThemePicker />
+      </section>
+    );
 
   return (
     <section>
@@ -27,7 +37,15 @@ export function SettingsPage({ cloud, entries, cats }: Props) {
         </span>
         <span aria-hidden="true">›</span>
       </button>
-      <ThemePicker />
+      <button type="button" className="card linkrow" onClick={() => setView("theme")}>
+        <span>
+          <strong>テーマカラー</strong>
+          <span className="note" style={{ display: "block", marginTop: 2 }}>
+            ボタンやタブなど、アプリの基本の色を選びます
+          </span>
+        </span>
+        <span aria-hidden="true">›</span>
+      </button>
       <SyncPanel cloud={cloud} />
       <div className="card">
         <strong>データの書き出し</strong>

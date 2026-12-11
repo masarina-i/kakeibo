@@ -8,9 +8,8 @@ export function ThemePicker() {
 
   return (
     <div className="card">
-      <strong>テーマカラー</strong>
-      <div className="note">ボタンやタブなど、アプリの基本の色が変わります。</div>
-      <div className="swatches">
+      <div className="note">好きな色をタップしてください。ボタンやタブなど、アプリの基本の色が変わります。</div>
+      <div className="swatches" style={{ marginTop: 14 }}>
         {colors.map((c) => (
           <button
             key={c}
