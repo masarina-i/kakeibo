@@ -9,7 +9,7 @@ export const CATEGORIES: Record<EntryType, string[]> = {
 };
 
 /** 支払い方法の、最初の選択肢。設定ページで、追加・削除できます（「最初に戻す」で、この状態に戻ります）。 */
-export const PAYMENT_METHODS: string[] = ["現金", "クレジットカード", "電子マネー・QR", "銀行引き落とし", "その他"];
+export const PAYMENT_METHODS: string[] = ["クレジットカード", "現金", "paypay", "銀行引き落とし", "その他"];
 
 /** 入力ページに出す「最近の入力」の件数 */
 export const RECENT_COUNT = 8;
@@ -26,4 +26,7 @@ export const THEME_COLORS: string[] = [
   "#d53f8c", // ピンク
   "#805ad5", // パープル
   "#dd6b20", // オレンジ
+    "#FFD1DC", // パステルピンク
+  "#AFEEEE", // パステルターコイズ
+  "#DCD0FF", // パステルライラック
 ];
