@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
-import { CATEGORIES } from "../config";
+import { loadCategories } from "../lib/categories";
 import type { EntryType, NewEntry } from "../types";
 
 type Props = {
@@ -11,8 +11,9 @@ type Props = {
 
 /** 記録の入力フォーム */
 export function EntryForm({ date, onDateChange, onAdd }: Props) {
+  const [cats] = useState(loadCategories); // 設定ページで決めた項目
   const [type, setType] = useState<EntryType>("expense");
-  const [category, setCategory] = useState(CATEGORIES.expense[0]);
+  const [category, setCategory] = useState(cats.expense[0]);
   const [amount, setAmount] = useState("");
   const [memo, setMemo] = useState("");
   const [toast, setToast] = useState("");
@@ -22,7 +23,7 @@ export function EntryForm({ date, onDateChange, onAdd }: Props) {
 
   const changeType = (t: EntryType) => {
     setType(t);
-    setCategory(CATEGORIES[t][0]);
+    setCategory(cats[t][0]);
   };
 
   const submit = (e: FormEvent) => {
@@ -62,7 +63,7 @@ export function EntryForm({ date, onDateChange, onAdd }: Props) {
         />
       </div>
       <select value={category} onChange={(e) => setCategory(e.target.value)}>
-        {CATEGORIES[type].map((c) => (
+        {cats[type].map((c) => (
           <option key={c}>{c}</option>
         ))}
       </select>

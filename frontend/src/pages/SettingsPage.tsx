@@ -1,3 +1,5 @@
+import { useState } from "react";
+import { CategoryEditor } from "../components/CategoryEditor";
 import { SyncPanel } from "../components/SyncPanel";
 import { ThemePicker } from "../components/ThemePicker";
 import type { CloudState } from "../hooks/useCloud";
@@ -6,13 +8,26 @@ import type { Entry } from "../types";
 
 type Props = { cloud: CloudState; entries: Entry[] };
 
-/** 設定ページ：クラウド同期と、CSVの書き出し */
+/** 設定ページ：項目の管理、テーマカラー、クラウド同期、CSVの書き出し */
 export function SettingsPage({ cloud, entries }: Props) {
+  const [view, setView] = useState<"main" | "categories">("main");
+
+  if (view === "categories") return <CategoryEditor onBack={() => setView("main")} />;
+
   return (
     <section>
       <h1>設定</h1>
-      <SyncPanel cloud={cloud} />
+      <button type="button" className="card linkrow" onClick={() => setView("categories")}>
+        <span>
+          <strong>項目の管理</strong>
+          <span className="note" style={{ display: "block", marginTop: 2 }}>
+            支出・収入の項目を、追加・削除します
+          </span>
+        </span>
+        <span aria-hidden="true">›</span>
+      </button>
       <ThemePicker />
+      <SyncPanel cloud={cloud} />
       <div className="card">
         <strong>データの書き出し</strong>
         <div className="note">すべての記録を、表計算ソフトで開けるCSVファイルにします。</div>

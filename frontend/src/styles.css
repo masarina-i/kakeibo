@@ -81,3 +81,9 @@ li:last-child { border-bottom:none; }
 .swatches { display:flex; flex-wrap:wrap; gap:12px; margin-top:12px; }
 .swatch { width:44px; height:44px; border-radius:50%; border:3px solid transparent; box-shadow:0 0 0 1px rgba(128,128,128,.4); padding:0; }
 .swatch.on { border-color:var(--card); box-shadow:0 0 0 3px var(--text); }
+
+/* 設定：項目の管理 */
+.linkrow { display:flex; align-items:center; justify-content:space-between; width:100%; text-align:left; border:none; font:inherit; color:var(--text); }
+.back { background:none; border:none; color:var(--green); font-size:16px; padding:12px 0 0; }
+.addrow { display:grid; grid-template-columns:1fr auto; gap:8px; }
+.addrow .primary { padding:10px 18px; }
